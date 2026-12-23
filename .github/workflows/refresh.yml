@@ -1,0 +1,29 @@
+name: Refresh public appointment feed
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '3-58/5 * * * *'
+permissions:
+  contents: write
+concurrency:
+  group: mplus-appointment-feed
+  cancel-in-progress: false
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - name: Read available appointments
+        env:
+          MEDFLEX_TOKEN: ${{ secrets.MEDFLEX_TOKEN }}
+        run: python3 refresh.py
+      - name: Publish only nearest public appointment and timestamp
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add popova.json
+          if ! git diff --cached --quiet; then
+            git commit -m "Update public appointment availability"
+            git push
+          fi
