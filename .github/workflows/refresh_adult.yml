@@ -28,5 +28,9 @@ jobs:
           git add adult.json cns.json
           if git diff --cached --quiet; then exit 0; fi
           git commit -m 'Refresh adult and CNS public availability'
-          git pull --rebase origin main
-          git push origin HEAD:main
+          for attempt in 1 2 3; do
+            git pull --rebase origin main || exit 1
+            if git push origin HEAD:main; then exit 0; fi
+            sleep 2
+          done
+          exit 1
