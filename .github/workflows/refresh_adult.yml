@@ -1,0 +1,32 @@
+name: Refresh adult and CNS availability
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '2-57/5 * * * *'
+permissions:
+  contents: write
+concurrency:
+  group: mplus-adult-availability
+  cancel-in-progress: false
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Fetch branch-scoped public availability
+        env:
+          MEDFLEX_TOKEN: ${{ secrets.MEDFLEX_ADULT_TOKEN }}
+        run: python refresh_adult.py
+      - name: Publish only public availability timestamps
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add adult.json cns.json
+          if git diff --cached --quiet; then exit 0; fi
+          git commit -m 'Refresh adult and CNS public availability'
+          git pull --rebase origin main
+          git push origin HEAD:main
