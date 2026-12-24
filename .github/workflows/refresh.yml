@@ -25,5 +25,10 @@ jobs:
           git add popova.json children.json
           if ! git diff --cached --quiet; then
             git commit -m "Update public appointment availability"
-            git push
+            for attempt in 1 2 3; do
+              git pull --rebase origin main || exit 1
+              if git push origin HEAD:main; then exit 0; fi
+              sleep 2
+            done
+            exit 1
           fi
